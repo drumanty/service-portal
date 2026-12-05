@@ -20,9 +20,8 @@ class _CustomerOrderFormScreenState extends State<CustomerOrderFormScreen> {
   final _transportAddressController = TextEditingController();
   final _transportContactController = TextEditingController();
   final _remarksController = TextEditingController();
-  final _partialCreditController = TextEditingController();
 
-  String _creditUsage = 'none';
+  String _serviceType = 'Regular';
   bool _advancePayment = false;
   bool _submitting = false;
 
@@ -55,10 +54,6 @@ class _CustomerOrderFormScreenState extends State<CustomerOrderFormScreen> {
         throw Exception('You are not authorized to submit this order.');
       }
 
-      final requestedCredit = _creditUsage == 'partial'
-          ? double.parse(_partialCreditController.text.trim())
-          : null;
-
       await FirebaseFirestore.instance.collection('orders').add({
         'customerId': widget.customerId,
         'customerUid': user.uid,
@@ -72,8 +67,7 @@ class _CustomerOrderFormScreenState extends State<CustomerOrderFormScreen> {
         'remarks': _remarksController.text.trim(),
 
         'advancePayment': _advancePayment,
-        'creditUsage': _creditUsage,
-        'requestedCreditAmount': requestedCredit,
+        'serviceType': _serviceType,
 
         'status': 'pending_sales_review',
         'createdAt': FieldValue.serverTimestamp(),
@@ -82,12 +76,13 @@ class _CustomerOrderFormScreenState extends State<CustomerOrderFormScreen> {
 
       if (!mounted) return;
 
-      _showSuccessDialog();
+      await _showSuccessDialog();
     } catch (e) {
       if (!mounted) return;
 
       _showMessage(
-        'Unable to submit order: ${e.toString().replaceFirst('Exception: ', '')}',
+        'Unable to submit order: '
+        '${e.toString().replaceFirst('Exception: ', '')}',
       );
     } finally {
       if (mounted) {
@@ -130,15 +125,15 @@ class _CustomerOrderFormScreenState extends State<CustomerOrderFormScreen> {
     if (!mounted) return;
 
     _formKey.currentState?.reset();
+
     _estimateController.clear();
     _transportNameController.clear();
     _transportAddressController.clear();
     _transportContactController.clear();
     _remarksController.clear();
-    _partialCreditController.clear();
 
     setState(() {
-      _creditUsage = 'none';
+      _serviceType = 'Regular';
       _advancePayment = false;
     });
   }
@@ -150,7 +145,7 @@ class _CustomerOrderFormScreenState extends State<CustomerOrderFormScreen> {
     _transportAddressController.dispose();
     _transportContactController.dispose();
     _remarksController.dispose();
-    _partialCreditController.dispose();
+
     super.dispose();
   }
 
@@ -191,6 +186,7 @@ class _CustomerOrderFormScreenState extends State<CustomerOrderFormScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _sectionTitle('Order Information'),
+
                         TextFormField(
                           controller: _estimateController,
                           decoration: _decoration(
@@ -202,7 +198,9 @@ class _CustomerOrderFormScreenState extends State<CustomerOrderFormScreen> {
                               ? 'Enter estimate number'
                               : null,
                         ),
+
                         const SizedBox(height: 16),
+
                         TextFormField(
                           controller: _transportNameController,
                           decoration: _decoration(
@@ -214,7 +212,9 @@ class _CustomerOrderFormScreenState extends State<CustomerOrderFormScreen> {
                               ? 'Enter transport name'
                               : null,
                         ),
+
                         const SizedBox(height: 16),
+
                         TextFormField(
                           controller: _transportAddressController,
                           maxLines: 3,
@@ -227,7 +227,9 @@ class _CustomerOrderFormScreenState extends State<CustomerOrderFormScreen> {
                               ? 'Enter transport address'
                               : null,
                         ),
+
                         const SizedBox(height: 16),
+
                         TextFormField(
                           controller: _transportContactController,
                           keyboardType: TextInputType.phone,
@@ -236,7 +238,9 @@ class _CustomerOrderFormScreenState extends State<CustomerOrderFormScreen> {
                             Icons.phone_outlined,
                           ),
                         ),
+
                         const SizedBox(height: 16),
+
                         TextFormField(
                           controller: _remarksController,
                           maxLines: 3,
@@ -249,7 +253,9 @@ class _CustomerOrderFormScreenState extends State<CustomerOrderFormScreen> {
                     ),
                   ),
                 ),
+
                 const SizedBox(height: 18),
+
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(20),
@@ -257,88 +263,70 @@ class _CustomerOrderFormScreenState extends State<CustomerOrderFormScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _sectionTitle('Payment Preferences'),
+
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
                           title: const Text('Advance Payment'),
                           subtitle: const Text(
-                            'If you want to make an advance payment for this order to get 5% discount.',
+                            'If you want to make an advance payment '
+                            'for this order to get 5% discount.',
                           ),
                           value: _advancePayment,
                           onChanged: (value) {
-                            setState(() => _advancePayment = value);
+                            setState(() {
+                              _advancePayment = value;
+                            });
                           },
                         ),
+
                         const Divider(height: 24),
+
                         const Text(
-                          'Credit Usage',
+                          'Service Type',
                           style: TextStyle(fontWeight: FontWeight.w600),
                         ),
-                        const SizedBox(height: 8),
-                        RadioGroup<String>(
-                          groupValue: _creditUsage,
+
+                        const SizedBox(height: 10),
+
+                        DropdownButtonFormField<String>(
+                          initialValue: _serviceType,
+                          decoration: const InputDecoration(
+                            labelText: 'Select Service Type',
+                            prefixIcon: Icon(Icons.local_shipping_outlined),
+                            border: OutlineInputBorder(),
+                          ),
+                          items: const [
+                            DropdownMenuItem(
+                              value: 'Regular',
+                              child: Text('Regular'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'Moderate',
+                              child: Text('Moderate'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'Express',
+                              child: Text('Express'),
+                            ),
+                          ],
                           onChanged: (value) {
                             if (value != null) {
-                              setState(() => _creditUsage = value);
+                              setState(() {
+                                _serviceType = value;
+                              });
                             }
                           },
-                          child: const Column(
-                            children: [
-                              RadioListTile<String>(
-                                value: 'full',
-                                title: Text('Full Credit'),
-                                subtitle: Text(
-                                  'Request to use the available credit limit.',
-                                ),
-                                contentPadding: EdgeInsets.zero,
-                              ),
-                              RadioListTile<String>(
-                                value: 'partial',
-                                title: Text('Partial Credit'),
-                                subtitle: Text(
-                                  'Specify the credit amount you want to use.',
-                                ),
-                                contentPadding: EdgeInsets.zero,
-                              ),
-                              RadioListTile<String>(
-                                value: 'none',
-                                title: Text('No Credit'),
-                                subtitle: Text('I do not want to use credit.'),
-                                contentPadding: EdgeInsets.zero,
-                              ),
-                            ],
-                          ),
+                          validator: (value) => value == null || value.isEmpty
+                              ? 'Please select service type'
+                              : null,
                         ),
-                        if (_creditUsage == 'partial') ...[
-                          const SizedBox(height: 12),
-                          TextFormField(
-                            controller: _partialCreditController,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            decoration: _decoration(
-                              'Credit Amount (₹)',
-                              Icons.currency_rupee,
-                            ),
-                            validator: (value) {
-                              if (_creditUsage != 'partial') return null;
-
-                              final amount = double.tryParse(
-                                value?.trim() ?? '',
-                              );
-
-                              if (amount == null || amount <= 0) {
-                                return 'Enter a valid credit amount';
-                              }
-
-                              return null;
-                            },
-                          ),
-                        ],
                       ],
                     ),
                   ),
                 ),
+
                 const SizedBox(height: 22),
+
                 SizedBox(
                   height: 52,
                   child: FilledButton.icon(

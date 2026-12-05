@@ -507,8 +507,7 @@ class _AdminOrderManagementScreenState
     final contact = data['transportContact']?.toString() ?? 'Not provided';
     final remarks = data['remarks']?.toString() ?? '';
     final status = data['status']?.toString() ?? 'submitted';
-    final creditUsage = data['creditUsage']?.toString() ?? 'none';
-    final requestedCredit = data['requestedCreditAmount'];
+    final serviceType = data['serviceType']?.toString() ?? 'Not specified';
     final advancePayment = data['advancePayment'] == true;
 
     await showDialog<void>(
@@ -527,13 +526,7 @@ class _AdminOrderManagementScreenState
                 _DetailRow('Transport Name', transport),
                 _DetailRow('Transport Address', address),
                 _DetailRow('Transport Contact', contact),
-                _DetailRow('Credit Usage', creditUsage),
-                _DetailRow(
-                  'Requested Credit',
-                  requestedCredit is num
-                      ? '₹${requestedCredit.toStringAsFixed(2)}'
-                      : 'Not specified',
-                ),
+                _DetailRow('Service Type', serviceType),
                 _DetailRow('Advance Payment', advancePayment ? 'Yes' : 'No'),
                 _DetailRow(
                   'Remaining Payment Amount',
@@ -638,6 +631,7 @@ class _AdminOrderManagementScreenState
     final shop = data['shopName']?.toString() ?? '';
     final status = data['status']?.toString() ?? 'submitted';
     final transport = data['transportName']?.toString() ?? 'Not provided';
+    final serviceType = data['serviceType']?.toString() ?? 'Not specified';
 
     final color = _statusColor(status);
 
@@ -673,6 +667,10 @@ class _AdminOrderManagementScreenState
             if (shop.isNotEmpty) Text(shop),
             const SizedBox(height: 6),
             Text('Transport: $transport'),
+            Text(
+              'Service Type: $serviceType',
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
             Text(
               'Submitted: ${_formatDate(data['createdAt'])}',
               style: const TextStyle(color: Colors.grey),
