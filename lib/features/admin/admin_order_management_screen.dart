@@ -527,6 +527,7 @@ class _AdminOrderManagementScreenState
                 _DetailRow('Transport Address', address),
                 _DetailRow('Transport Contact', contact),
                 _DetailRow('Service Type', serviceType),
+                _DetailRow('Remarks', remarks ),
                 _DetailRow('Advance Payment', advancePayment ? 'Yes' : 'No'),
                 _DetailRow(
                   'Remaining Payment Amount',
