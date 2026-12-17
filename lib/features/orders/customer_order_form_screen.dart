@@ -245,7 +245,7 @@ class _CustomerOrderFormScreenState extends State<CustomerOrderFormScreen> {
                           controller: _remarksController,
                           maxLines: 3,
                           decoration: _decoration(
-                            'Remarks (Optional)',
+                            'Private Marka (If any)',
                             Icons.notes_outlined,
                           ),
                         ),
