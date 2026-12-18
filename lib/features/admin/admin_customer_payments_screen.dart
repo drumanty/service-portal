@@ -59,11 +59,6 @@ class _AdminCustomerPaymentsScreenState
                       if (amount == null || amount < 0) {
                         return 'Enter a valid amount';
                       }
-                      final paid =
-                          (account?['totalPaid'] as num?)?.toDouble() ?? 0;
-                      if (amount < paid) {
-                        return 'Opening due cannot be less than total payments';
-                      }
                       return null;
                     },
                   ),
@@ -118,7 +113,12 @@ class _AdminCustomerPaymentsScreenState
                           'openingDue': amount,
                           'openingDueDate': Timestamp.fromDate(selectedDate),
                           'totalPaid': paid,
-                          'remainingDue': amount - paid,
+                          'remainingDue': (amount - paid) > 0
+                              ? amount - paid
+                              : 0,
+                          'advanceBalance': (paid - amount) > 0
+                              ? paid - amount
+                              : 0,
                           'updatedAt': FieldValue.serverTimestamp(),
                           'updatedBy': uid,
                         };
@@ -359,9 +359,9 @@ class _AdminCustomerPaymentsScreenState
       final newPaid = currentPaid - oldAmount + amount;
       final openingDue = (accountData['openingDue'] as num?)?.toDouble() ?? 0;
 
-      if (newPaid < 0 || newPaid > openingDue) {
+      if (newPaid < 0) {
         throw Exception(
-          'Payment exceeds the remaining due of ${_money(openingDue - currentPaid + oldAmount)}.',
+          'The payment total is invalid. Please check the payment history.',
         );
       }
 
@@ -382,9 +382,11 @@ class _AdminCustomerPaymentsScreenState
         paymentData['createdBy'] = uid;
       }
       transaction.set(paymentRef, paymentData, SetOptions(merge: true));
+      final netBalance = openingDue - newPaid;
       transaction.update(accountRef, {
         'totalPaid': newPaid,
-        'remainingDue': openingDue - newPaid,
+        'remainingDue': netBalance > 0 ? netBalance : 0,
+        'advanceBalance': netBalance < 0 ? -netBalance : 0,
         'updatedAt': FieldValue.serverTimestamp(),
         'updatedBy': uid,
       });
@@ -441,9 +443,11 @@ class _AdminCustomerPaymentsScreenState
           'updatedAt': FieldValue.serverTimestamp(),
           'updatedBy': uid,
         });
+        final netBalance = opening - newPaid;
         transaction.update(accountRef, {
           'totalPaid': newPaid,
-          'remainingDue': opening - newPaid,
+          'remainingDue': netBalance > 0 ? netBalance : 0,
+          'advanceBalance': netBalance < 0 ? -netBalance : 0,
           'updatedAt': FieldValue.serverTimestamp(),
           'updatedBy': uid,
         });
@@ -649,6 +653,7 @@ class _CustomerAccountPanel extends StatelessWidget {
         final opening = (account['openingDue'] as num?) ?? 0;
         final paid = (account['totalPaid'] as num?) ?? 0;
         final remaining = (account['remainingDue'] as num?) ?? 0;
+        final advance = (account['advanceBalance'] as num?) ?? 0;
         final openingDate = (account['openingDueDate'] as Timestamp?)?.toDate();
 
         return Column(
@@ -673,7 +678,17 @@ class _CustomerAccountPanel extends StatelessWidget {
                   value: money(remaining),
                   icon: Icons.pending_actions_outlined,
                 ),
+                _BalanceCard(
+                  title: 'Advance Balance',
+                  value: money(advance),
+                  icon: Icons.account_balance_wallet,
+                ),
               ],
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Payments above the opening due are saved as an advance balance.',
+              style: TextStyle(color: Colors.grey, fontSize: 12),
             ),
             const SizedBox(height: 14),
             Wrap(
@@ -690,9 +705,7 @@ class _CustomerAccountPanel extends StatelessWidget {
                   label: const Text('Edit Opening Due'),
                 ),
                 FilledButton.icon(
-                  onPressed: remaining <= 0
-                      ? null
-                      : () => onAddPayment(account),
+                  onPressed: () => onAddPayment(account),
                   icon: const Icon(Icons.add),
                   label: const Text('Record Payment'),
                 ),
